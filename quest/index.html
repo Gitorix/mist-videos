@@ -86,23 +86,27 @@ mk=(w,h)=>{const c=document.createElement('canvas');c.width=Math.max(1,w|0);c.he
 now=()=>performance.now()/1e3,EDGE='#d9d2e8',SHADE='rgba(10,12,40,',FLIP=.42;
 let seed=7,snd=0;const rustle=()=>{const t=now();if(t-snd<.07)return;snd=t;try{ae(.045,{f:1800+Math.random()*1600,v:.035})}catch(x){}};const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
 const ease=p=>p<.5?2*p*p:1-2*(1-p)*(1-p);
-// pencil sketch of a painting on cream paper (half size), made once per picture: thin graphite outlines
-// (edges thinned to one pixel), a little hatching in the darkest parts, paper grain
+// watercolour sketch of a painting on cream paper (half size), made once per picture, so you can tell at a glance
+// what is there: a pale wash of the painting's own colours, bold ink outlines (edges thinned to one pixel, then
+// thickened a little), light hatching in the darkest parts, paper grain
 const SK=new Map();
 function sketch(img,key){let c=SK.get(key);if(c){SK.delete(key);SK.set(key,c);return c}
-const iw=img.naturalWidth||img.width,ih=img.naturalHeight||img.height,W=Math.min(400,iw)|0,H=Math.round(ih*W/iw);
-c=mk(W,H);const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(img,0,0,W,H);const id=g.getImageData(0,0,W,H),d=id.data,N=W*H;
+const iw=img.naturalWidth||img.width,ih=img.naturalHeight||img.height,W=Math.min(400,iw)|0,H=Math.round(ih*W/iw),N=W*H;
+c=mk(W,H);const g=c.getContext('2d',{willReadFrequently:true}),sm=mk(W/4,H/4),sg=sm.getContext('2d');
+sg.imageSmoothingQuality=g.imageSmoothingQuality='high';sg.drawImage(img,0,0,sm.width,sm.height);g.drawImage(sm,0,0,W,H);const wa=g.getImageData(0,0,W,H).data;
+g.drawImage(img,0,0,W,H);const id=g.getImageData(0,0,W,H),d=id.data;
 let L=new Float32Array(N);for(let i=0;i<N;i++)L[i]=d[i*4]*.3+d[i*4+1]*.59+d[i*4+2]*.11;
-for(let k=0;k<2;k++){const o=new Float32Array(N);for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){const p=y*W+x;o[p]=(L[p]*4+L[p-1]+L[p+1]+L[p-W]+L[p+W]+(L[p-W-1]+L[p-W+1]+L[p+W-1]+L[p+W+1])*.5)/10}L=o}
-const M=new Float32Array(N),A=new Uint8Array(N);
+for(let k=0;k<3;k++){const o=new Float32Array(N);for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){const p=y*W+x;o[p]=(L[p]*4+L[p-1]+L[p+1]+L[p-W]+L[p+W]+(L[p-W-1]+L[p-W+1]+L[p+W-1]+L[p+W+1])*.5)/10}L=o}
+const M=new Float32Array(N),A=new Uint8Array(N),E=new Float32Array(N);
 for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){const p=y*W+x,gx=L[p-W+1]+2*L[p+1]+L[p+W+1]-L[p-W-1]-2*L[p-1]-L[p+W-1],gy=L[p+W-1]+2*L[p+W]+L[p+W+1]-L[p-W-1]-2*L[p-W]-L[p-W+1],ax=gx<0?-gx:gx,ay=gy<0?-gy:gy;
 M[p]=Math.sqrt(gx*gx+gy*gy);A[p]=ay<=ax*.4142?0:ay>=ax*2.4142?2:gx*gy>0?1:3}
 const off=[[1,0],[1,1],[0,1],[-1,1]];seed=key.length*97+7;
-for(let y=0;y<H;y++)for(let x=0;x<W;x++){const p=y*W+x,i=p*4,m=M[p];let a=0;
-if(m>50&&x>0&&y>0&&x<W-1&&y<H-1){const[ox,oy]=off[A[p]];if(m>=M[p+oy*W+ox]&&m>=M[p-oy*W-ox])a=Math.min(1,(m-50)/120)*.85;else a=Math.min(1,(m-50)/240)*.08}
-const dark=Math.max(0,120-L[p])/120;if(dark>.35&&(x+y)%6===0)a=Math.max(a,dark*.22);
-const n=(rnd()-.5)*9,pr=244+n,pg=239+n,pb=228+n;
-d[i]=pr+(70-pr)*a;d[i+1]=pg+(64-pg)*a;d[i+2]=pb+(84-pb)*a;d[i+3]=255}
+for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){const p=y*W+x,m=M[p];if(m<=65)continue;const[ox,oy]=off[A[p]];if(m>=M[p+oy*W+ox]&&m>=M[p-oy*W-ox])E[p]=Math.min(1,(m-65)/110)}
+for(let y=0;y<H;y++)for(let x=0;x<W;x++){const p=y*W+x,i=p*4;let e=E[p];
+if(x>0&&y>0&&x<W-1&&y<H-1){let n=E[p-1];if(E[p+1]>n)n=E[p+1];if(E[p-W]>n)n=E[p-W];if(E[p+W]>n)n=E[p+W];n*=.55;if(n>e)e=n}
+const dark=Math.max(0,110-L[p])/110;let a=e*.9;if(dark>.3&&(x+y)%6===0&&dark*.1>a)a=dark*.1;
+const wl=wa[i]*.3+wa[i+1]*.59+wa[i+2]*.11,n=(rnd()-.5)*8,pr=(244+n)*.45+(wl+(wa[i]-wl)*.8)*.55,pg=(239+n)*.45+(wl+(wa[i+1]-wl)*.8)*.55,pb=(228+n)*.45+(wl+(wa[i+2]-wl)*.8)*.55;
+d[i]=pr+(54-pr)*a;d[i+1]=pg+(46-pg)*a;d[i+2]=pb+(66-pb)*a;d[i+3]=255}
 g.putImageData(id,0,0);SK.set(key,c);if(SK.size>5)SK.delete(SK.keys().next().value);return c}
 // one paper card: lying flat (p<=0) or turning over on its middle (0<p<1). front = sketch, back = painting.
 // While it is lifted, its navy shadow falls on the picture underneath and the paper edge shows below it.
@@ -126,7 +130,7 @@ if(!mp.cover||mp.cover.width!==CW||mp.cover.height!==CH){mp.cover=mk(CW,CH);mp.d
 if(mp.dirty){mp.dirty=0;const q=mp.cover.getContext('2d'),s2=CW/10,t2=CH/14,e=Math.max(1,t2*.05);q.clearRect(0,0,CW,CH);
 q.fillStyle=SHADE+'.5)';for(let i=0;i<140;i++)if(!R[i])q.fillRect((i%10)*s2+e*1.2,((i/10)|0)*t2+e*1.8,s2,t2);
 for(let i=0;i<140;i++)if(!R[i]){const x=i%10,y=(i/10)|0;q.drawImage(sk,x*ks,y*kt,ks,kt,x*s2,y*t2-e,s2,t2);q.fillStyle=EDGE;q.fillRect(x*s2,y*t2+t2-e,s2,e)}
-q.strokeStyle='rgba(60,54,100,.22)';q.lineWidth=Math.max(1,L*.6);for(let i=0;i<140;i++)if(!R[i]){const x=i%10,y=(i/10)|0;q.strokeRect(x*s2+.5,y*t2-e+.5,s2-1,t2-1)}}
+q.strokeStyle='rgba(60,54,100,.16)';q.lineWidth=Math.max(1,L*.6);for(let i=0;i<140;i++)if(!R[i]){const x=i%10,y=(i/10)|0;q.strokeRect(x*s2+.5,y*t2-e+.5,s2-1,t2-1)}}
 g.drawImage(mp.cover,st.x,st.y,st.w,st.h);
 if(!RM){let st0=0;for(let i=0;i<140;i++)if(R[i]&&T0[i]<=t&&T0[i]>mp.last)st0++;if(st0)rustle()}mp.last=t;
 const inC=(x,y)=>full||M.circles.some(c=>Math.hypot(x*16+8-c.x,y*16+8-c.y)<c.r);
