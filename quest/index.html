@@ -354,14 +354,15 @@ aS.bridge={enter(){bH.p=0;t('hud',1);t('obj',0);f.ch=4;f.chName=h.chap[4][1];ak(
 async function eA(){await bh(()=>aC('bridge'));l('mist');await Promise.all([b3(4),w(2.6,a=>bH.p=a)]);c4(4);await cF();await ev()}
 let J={p:0,fast:0,tbc:0,idle:0};
 const DEC12=(()=>{
-// December arrival, played after the ending talk: the dawn turns over card by card into a snowy December picture,
-// a paper calendar flips 10月→11月→12月, the ship comes in on paper waves, the parcel gets its customs stamp, and the
-// flavour cards pop out of it with paper confetti. Drawn in code from pictures the page already has (no new data).
+// December arrival, played after the ending talk: the dawn turns over card by card into a pale December picture,
+// a paper calendar flips 10月→11月→12月, the ship comes in on paper waves, the parcel gets its customs stamp, and when
+// it opens every card of the background turns over from the parcel outwards to a clear picture with ink outlines,
+// while the flavour cards pop out with paper confetti. Drawn in code from pictures the page already has (no new data).
 const PAPER='#f7f1e3',EDGE='#d9d2e8',INK='#2a2550',RED='#d8344a',SH='rgba(10,12,40,',KR=['#c98f55','#ddab70','#a8713f','#6b4426','#efdcae'];
 const ez=p=>p<.5?2*p*p:1-2*(1-p)*(1-p),cl=p=>p<0?0:p>1?1:p,tw=(d,fn)=>w(E?.01:d,fn),now=()=>E?0:f.t;
 let S=null,snd=0;
 const rustle=()=>{const t=ac();if(t-snd<70)return;snd=t;try{ae(.05,{f:1800+g()*1600,v:.04})}catch(e){}};
-// the dawn picture made wintry: less colour, a cool light, snow on the ground
+// the dawn picture made wintry while the parcel is on its way: less colour, a cool light, snow on the ground
 function winter(){const cv=ad(q(c*L),q(k*L)),x=U(cv);x.scale(L,L);if(J.bg)x.drawImage(J.bg,0,0,c,k);else dr(x,1);
 x.globalCompositeOperation='saturation';x.fillStyle='hsla(0,0%,50%,.5)';x.fillRect(0,0,c,k);
 x.globalCompositeOperation='screen';x.fillStyle='rgba(120,150,205,.38)';x.fillRect(0,0,c,k);x.globalCompositeOperation='source-over';
@@ -370,11 +371,32 @@ const gr=x.createLinearGradient(0,k*.5,0,k);gr.addColorStop(0,'rgba(244,248,255,
 function card(x,X,Y,W,T,fr,bk,r,p){const th=Math.PI*ez(cl(p)),co=A(th),si=i(th),hh=T*O(co),lf=si*T*.22,ww=W*(1+.1*si),cx=X+W/2,cy=Y+T/2-lf;
 x.fillStyle=SH+(.5*si).toFixed(3)+')';x.fillRect(X,Y,W,T);x.drawImage(co>0?fr:bk,X*r,Y*r,W*r,T*r,cx-ww/2,cy-hh/2,ww,hh);
 x.fillStyle=EDGE;x.fillRect(cx-ww/2,cy+hh/2,ww,m(1,T*.05*si))}
-function bg(x){if(!S||S.fl==null)return;if(!S.win)S.win=winter();const wi=S.win,r=wi.width/c,el=f.t-S.fl;
-if(el>1.3||E){x.drawImage(wi,0,0,c,k);return}
-const cols=5,rows=m(5,q(cols*k/c)),W=c/cols,T=k/rows;let go=0;
-for(let y=0;y<rows;y++)for(let n=0;n<cols;n++){const X=n*W,Y=y*T,p=(el-n/cols*.32-y/rows*.42)/.42;if(p<=0)continue;
-x.drawImage(wi,X*r,Y*r,W*r,T*r,X,Y,W,T);if(p<1){card(x,X,Y,W,T,S.front||wi,wi,r,p);if(p<.15)go=1}}if(go)rustle()}
+// ink outlines of the original painting (made once): smooth it, find the edges, keep the thin crest of each edge,
+// colour each line with a dark shade of the painting under it, and thicken a little so the shapes read at a glance
+let ink=null;
+function lines(img){if(ink&&ink.img===img)return ink.cv;const iw=img.naturalWidth,ih=img.naturalHeight,W=j(540,iw)|0,H=q(ih*W/iw),N=W*H,cv=ad(W,H),x=cv.getContext('2d',{willReadFrequently:true});
+x.drawImage(img,0,0,W,H);const id=x.getImageData(0,0,W,H),d=id.data;let Lu=new Float32Array(N);for(let p=0;p<N;p++)Lu[p]=d[p*4]*.3+d[p*4+1]*.59+d[p*4+2]*.11;
+for(let n=0;n<2;n++){const o=new Float32Array(N);for(let yy=1;yy<H-1;yy++)for(let xx=1;xx<W-1;xx++){const p=yy*W+xx;o[p]=(Lu[p]*4+(Lu[p-1]+Lu[p+1]+Lu[p-W]+Lu[p+W])*2+Lu[p-W-1]+Lu[p-W+1]+Lu[p+W-1]+Lu[p+W+1])/16}Lu=o}
+const M=new Float32Array(N),D=new Uint8Array(N),Ed=new Float32Array(N),nb=[1,W+1,W,W-1];
+for(let yy=1;yy<H-1;yy++)for(let xx=1;xx<W-1;xx++){const p=yy*W+xx,gx=Lu[p-W+1]+2*Lu[p+1]+Lu[p+W+1]-Lu[p-W-1]-2*Lu[p-1]-Lu[p+W-1],gy=Lu[p+W-1]+2*Lu[p+W]+Lu[p+W+1]-Lu[p-W-1]-2*Lu[p-W]-Lu[p-W+1],ax=O(gx),ay=O(gy);
+M[p]=Math.sqrt(gx*gx+gy*gy);D[p]=ay<=ax*.4142?0:ay>=ax*2.4142?2:gx*gy>0?1:3}
+for(let p=W+1;p<N-W-1;p++){const v=M[p],o=nb[D[p]];if(v>54&&v>=M[p+o]&&v>=M[p-o])Ed[p]=j(1,(v-54)/105)}
+for(let p=0;p<N;p++){let a=Ed[p];if(p>W&&p<N-W){const b=m(Ed[p-1],Ed[p+1],Ed[p-W],Ed[p+W])*.66;if(b>a)a=b}d[p*4]*=.3;d[p*4+1]*=.26;d[p*4+2]=d[p*4+2]*.34+12;d[p*4+3]=a*225}
+x.putImageData(id,0,0);ink={img,cv};return cv}
+// the clear picture after the parcel arrives: the original painting, a little richer, with ink outlines
+function clear(){const img=n.img&&n.img.bg7;if(!img||!img.naturalWidth)return null;const cv=ad(q(c*L),q(k*L)),x=U(cv),iw=img.naturalWidth,ih=img.naturalHeight,r=m(c/iw,k/ih),dw=iw*r,dh=ih*r,ox=(c-dw)/2,oy=(k-dh)/2;
+x.scale(L,L);x.drawImage(img,ox,oy,dw,dh);x.globalCompositeOperation='soft-light';x.globalAlpha=.3;x.drawImage(img,ox,oy,dw,dh);x.globalAlpha=1;x.globalCompositeOperation='source-over';
+x.drawImage(lines(img),ox,oy,dw,dh);y(x,c*.5,k*.3,c*.7,Y,.18);return cv}
+// full-screen pictures: 'dawn' (the ending picture), 'win' (December, waiting) and 'clr' (after the arrival)
+function pic(nm){if(nm==='dawn')return J.bg;let v=S.cv[nm];if(!v)v=S.cv[nm]=nm==='clr'&&clear()||winter();return v}
+function flip(from,to,org){S.from=from;S.to=to;S.org=org||null;S.fl=f.t;S.dur=org?1.7:1.3;rustle()}
+// the cards turn over in a wave: down the screen, or outwards from a point (org)
+function bg(x){if(!S||S.fl==null)return;const to=pic(S.to),el=f.t-S.fl;if(!to)return;
+if(el>S.dur||E){x.drawImage(to,0,0,c,k);return}
+const fr=pic(S.from)||to,r=to.width/c;if(S.from!=='dawn')x.drawImage(fr,0,0,c,k);
+const cols=5,rows=m(5,q(cols*k/c)),W=c/cols,T=k/rows,o=S.org,dg=aE(c,k);let go=0;
+for(let y=0;y<rows;y++)for(let n=0;n<cols;n++){const X=n*W,Y=y*T,dl=o?aE(X+W/2-o[0],Y+T/2-o[1])/dg*1.1:n/cols*.32+y/rows*.42,p=(el-dl)/.42;if(p<=0)continue;
+x.drawImage(to,X*r,Y*r,W*r,T*r,X,Y,W,T);if(p<1){card(x,X,Y,W,T,fr,to,r,p);if(p<.15)go=1}}if(go)rustle()}
 // ---- pieces on the stage ----
 function snow(x){const t=now();x.fillStyle='#ffffff';for(const s of S.snow){const y=(s.y*k+t*s.v)%(k+16)-8,sx=s.x*c+i(t*.7+s.ph)*14,fx=O(A(t*2.2+s.ph));
 x.globalAlpha=S.sn*.85;x.beginPath();x.ellipse(sx,y,s.r*m(.2,fx),s.r,0,0,6.283);x.fill()}x.globalAlpha=1}
@@ -443,9 +465,9 @@ for(const cf of S.conf){const t=f.t-cf.t0,e=1-Math.exp(-2*t),cx=cf.x+cf.vx*e/2+i
 x.save();x.translate(cx,cy);x.rotate(cf.r+t*cf.vr);x.scale(m(.15,O(A(t*8+cf.ph))),1);x.fillStyle=cf.col;x.fillRect(-cf.w/2,-cf.h/2,cf.w,cf.h);x.restore()}
 x.globalAlpha=1}
 async function run(){const rn=bJ(12),s=j(c/390,k/780,1.3);
-S={s,gy:m(k*.5,k-205),fl:null,front:J.bg,win:null,sn:0,snow:[],cal:null,wave:0,sx:0,hop:0,stamp:0,open:0,cards:null,conf:[],out:0};
+S={s,gy:m(k*.5,k-205),fl:null,from:'dawn',to:'win',org:null,dur:1.3,cv:{},sn:0,snow:[],cal:null,wave:0,sx:0,hop:0,stamp:0,open:0,cards:null,conf:[],out:0};
 for(let n=0;n<(as?14:26);n++)S.snow.push({x:rn(),y:rn(),v:16+rn()*26,r:(1.6+rn()*1.8)*s,ph:rn()*6.3});
-S.win=winter();S.fl=f.t;rustle();tw(1.6,a=>S.sn=a);
+pic('win');pic('clr');flip('dawn','win');tw(1.6,a=>S.sn=a);
 await F('arrive0');
 S.cal={y:0,n:0,p:0,ring:0};l('whoosh');await tw(.5,a=>S.cal.y=aK(a));await I(300);
 rustle();await tw(.45,a=>S.cal.p=a);S.cal.n=1;S.cal.p=0;for(let n=0;n<3;n++){l('tick');await I(260)}
@@ -454,11 +476,11 @@ l('horn');tw(.6,a=>S.wave=V(a));await tw(1.2,a=>S.sx=V(a));await I(150);
 l('whoosh');await tw(.6,a=>S.hop=a);l('step');au(4,.2);aG(c/2,S.gy,12,['#ffffff','#e9e1cf'],110);
 tw(1.3,a=>S.sx=1+a*a);await I(450);tw(.7,a=>S.wave=1-a);await I(350);
 await tw(.2,a=>S.stamp=a);l('stamp');au(6,.25);aG(c/2+40*s,S.gy-40*s,10,['#ffffff','#f3c6cc'],120);await I(500);
-l('chest');await tw(.4,a=>S.open=V(a));S.cards=f.t;l('reveal');
+l('chest');await tw(.4,a=>S.open=V(a));S.cards=f.t;l('reveal');flip('win','clr',[c/2,S.gy-60*s]);
 const cols=[...h.flav.map(a=>a[1]),'#ffffff','#ffd23f'];for(let n=0;n<(as?20:40);n++){const a=-Math.PI/2+(g()-.5)*2.2,v=(300+g()*260)*s;
 S.conf.push({t0:f.t,x:c/2,y:S.gy-90*s,vx:A(a)*v,vy:i(a)*v,r:g()*6,vr:(g()-.5)*8,w:(7+g()*5)*s,h:(4+g()*3)*s,ph:g()*6,col:cols[n%cols.length]})}
-await I(800);await aV(h.sys.arrive,'fanfare');await F('arrive1');await tw(.7,a=>S.out=a);S.cal=null;S.cards=null;S.conf=[];S.hop=0;S.sx=0}
-return{run,bg,fg,reset(){S=null},resize(){if(S)S.win=null}}})();
+await I(1500);await aV(h.sys.arrive,'fanfare');await F('arrive1');await tw(.7,a=>S.out=a);S.cal=null;S.cards=null;S.conf=[];S.hop=0;S.sx=0}
+return{run,bg,fg,reset(){S=null},resize(){if(S)S.cv={}}}})();
 aS.dawn={enter(a){J.idle=!!a;J.p=a?1:0;J.fast=0;J.tbc=0;J.bg=null;if(!a)DEC12.reset();t('hud',0);t('obj',0);t('btl',0)},resize(){J.bg=null;DEC12.resize()},update(a){if(J.p<1)J.p=j(1,J.p+a/3.5*(J.fast?5:1));if(J.p>.3&&g()<(J.idle?.15:.35))R({x:g()*c,y:-10,vx:(g()-.5)*20,vy:30+g()*40,life:4,size:2+g()*2,col:aW[g()*3|0][0],glow:1})},onTap(){if(save.cleared&&J.p<1)J.fast=1},draw(a){let b=J.p;if(b<1)dr(a,b);else{if(!J.bg){J.bg=ad(q(c*L),q(k*L));let a=U(J.bg);a.scale(L,L);dr(a,1)}a.drawImage(J.bg,0,0,c,k)}DEC12.bg(a);if(b>.55)y(a,c*.5,k*.11,30+i(f.t*3)*6,Y,.7);if(b<.91){a.globalAlpha=m(0,1-b*1.1);for(let d=0;d<6;d++){let f=k*.35+d*k*.1,e=k*.3;a.drawImage(n.mist,-c*.2-b*c*.8,f-e/2,c*.9,e);a.drawImage(n.mist,c*.3+b*c*.8,f-e/2,c*.9,e)}a.globalAlpha=1}aU(a,0,k*.62,c,k*.38,3,.25,.6,31);DEC12.fg(a);if(J.tbc>0){let b=h.sys.tbc,d=_(J.tbc*[...b].length);y(a,c/2,k*.3,c*.4,'#ffffff',.35);ao(a,[...b].slice(0,d).join(''),c/2,k*.3,j(30,c/13),'#ffffff',{lw:6,f:aw})}a7(a,0,0,c,k)}};
 function dr(a,b){if(!a3(a,aa('bg6'),0,0,c,k,.5,.5)){a.fillStyle='#11153f';a.fillRect(0,0,c,k)}if(b>0){a.globalAlpha=j(1,b);a3(a,aa('bg7'),0,0,c,k,.5,.5);a.globalAlpha=1}dk(a,(1-b)*.4);y(a,c*.5,k*.3,c*(.3+b*.4),Y,.1+b*.25);let d=k*.72;for(let [f,e,g]of[[.2,.45,'#8fd8ff'],[.5,.6,s],[.8,.75,aA]])if(b>e)y(a,c*f,d,c*.22,g,j(.4,(b-e)*3));if(b>.3)dl(a,c*.5,k*.3,k*.22,null,j(1,(b-.3)*2.5))}
 async function ds(){f.ch=5;await bh(()=>aC('dawn'));az(null);l('fanfare');await W(b=>{let a=()=>{if(J.p>=1)b();else w(.1).then(a)};a()});az('dawn');await F('end');await DEC12.run();let a=[...CONTENT.sys.tbc];await w(a.length*.09,c=>{let b=_(c*a.length);if(b>(J.tn||0)){J.tn=b;l('tick')}J.tbc=c});J.tn=0;await I(700);await eB();f.timing=!1;dt();ck(0)}
